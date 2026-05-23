@@ -1,5 +1,7 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+from django.db.models import FloatField
+from django.db.models.expressions import RawSQL
 
 
 class UserManager(UserManager):
@@ -49,6 +51,24 @@ class User(AbstractUser):
         return self.email
 
 
+class RideQuerySet(models.QuerySet):
+    def annotate_distance(self, latitude, longitude):
+        """Haversine distance (km) in SQL for efficient sorting on large tables."""
+        sql = """
+            6371.0 * acos(
+                min(1.0, max(-1.0,
+                    cos(radians(%s)) * cos(radians(pickup_latitude))
+                    * cos(radians(pickup_longitude) - radians(%s))
+                    + sin(radians(%s)) * sin(radians(pickup_latitude))
+                ))
+            )
+        """
+        params = [latitude, longitude, latitude]
+        return self.annotate(
+            distance_km=RawSQL(sql, params, output_field=FloatField()),
+        )
+
+
 class Ride(models.Model):
     class RideStatus(models.TextChoices):
         EN_ROUTE = 'en-route'
@@ -74,6 +94,8 @@ class Ride(models.Model):
     dropoff_latitude = models.FloatField()
     dropoff_longitude = models.FloatField()
     pickup_time = models.DateTimeField()
+
+    objects = RideQuerySet.as_manager()
 
     def __str__(self):
         return f'Ride {self.id_ride}'

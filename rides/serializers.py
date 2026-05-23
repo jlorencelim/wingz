@@ -26,12 +26,16 @@ class RideEventSerializer(serializers.ModelSerializer):
 
 
 class RideSerializer(serializers.ModelSerializer):
+    id_rider = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), source='rider')
+    id_driver = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), source='driver')
 
     class Meta:
         model = Ride
         fields = [
             'id_ride',
             'status',
+            'id_rider',
+            'id_driver',
             'pickup_latitude',
             'pickup_longitude',
             'dropoff_latitude',
