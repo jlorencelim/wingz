@@ -1,3 +1,7 @@
+from datetime import timedelta
+
+from django.db.models import Prefetch
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import viewsets
@@ -52,6 +56,13 @@ class RideViewSet(viewsets.ModelViewSet):
         return queryset
 
     def get_queryset(self):
+        since = timezone.now() - timedelta(hours=24)
+        todays_events = RideEvent.objects.filter(created_at__gte=since).order_by('created_at')
+
+        queryset = self.queryset.prefetch_related(
+            Prefetch('ride_events', queryset=todays_events, to_attr='todays_ride_events'),
+        )
+
         sort_lat = self.request.query_params.get('sort_latitude')
         sort_long = self.request.query_params.get('sort_longitude')
         if sort_lat or sort_long:
