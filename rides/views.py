@@ -7,10 +7,12 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter
+from rest_framework.pagination import PageNumberPagination
 
 from .filters import RideFilter
 from .models import Ride, RideEvent, User
 from .serializers import RideEventSerializer, RideSerializer, UserSerializer
+
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -44,6 +46,7 @@ class RideEventViewSet(viewsets.ModelViewSet):
 class RideViewSet(viewsets.ModelViewSet):
     queryset = Ride.objects.select_related('rider', 'driver')
     serializer_class = RideSerializer
+    pagination_class = PageNumberPagination
     filterset_class = RideFilter
     filter_backends = [DjangoFilterBackend, OrderingFilter]
     ordering_fields = ['pickup_time']
